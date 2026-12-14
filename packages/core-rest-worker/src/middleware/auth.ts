@@ -19,10 +19,11 @@ export function authMiddleware(apiKey: string) {
       return next();
     }
     const header = c.req.header("Authorization");
-    if (!header?.startsWith("Bearer ")) {
+    const match = /^Bearer (.+)$/i.exec(header ?? "");
+    if (!match) {
       throw new ApiError("UNAUTHORIZED", "Missing bearer token");
     }
-    const token = header.slice("Bearer ".length);
+    const token = match[1];
     if (!timingSafeEqual(token, apiKey)) {
       throw new ApiError("UNAUTHORIZED", "Invalid bearer token");
     }

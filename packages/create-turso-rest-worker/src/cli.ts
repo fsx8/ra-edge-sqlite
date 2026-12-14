@@ -1,10 +1,10 @@
-import { Command } from "commander";
 import path from "node:path";
-import { promptUser } from "./prompts.js";
-import { discoverSchema } from "./turso-schema.js";
+import { Command } from "commander";
+import type { ResourceConfig } from "rest-worker-types";
 import { generateProject } from "./generator.js";
 import { generateApiKey } from "./generator/apiKey.js";
-import type { ResourceConfig } from "rest-worker-types";
+import { promptUser } from "./prompts.js";
+import { discoverSchema } from "./turso-schema.js";
 
 export async function runCli(argv: string[]) {
   const program = new Command();
@@ -19,10 +19,19 @@ export async function runCli(argv: string[]) {
       "--auto-discover",
       "Auto-discover tables by querying Turso over libSQL",
       false,
+    )
+    .option(
+      "--wrangler",
+      "Generate a wrangler.jsonc-based project instead of the default cloudflare.config.ts (`cf`) project",
+      false,
     );
 
   program.parse(argv);
-  const opts = program.opts<{ dir: string; autoDiscover: boolean }>();
+  const opts = program.opts<{
+    dir: string;
+    autoDiscover: boolean;
+    wrangler: boolean;
+  }>();
 
   const answers = await promptUser({ autoDiscover: opts.autoDiscover });
   const apiKey = answers.apiKey ?? generateApiKey();
@@ -55,11 +64,12 @@ export async function runCli(argv: string[]) {
     tables: schema.tables.map((t) => t.name),
     resources: schema.resources,
     apiKey,
+    target: opts.wrangler ? "wrangler" : "cf",
   });
 
   console.log(`\n✅ Created ${opts.dir}/`);
   console.log(
-    `✅ API Key: ${apiKey} (saved to ${path.join(opts.dir, ".dev.vars")} for local dev)`,
+    `✅ API Key: ${apiKey} (saved to ${path.join(opts.dir, ".env")} for local dev)`,
   );
 
   if (!answers.autoDiscover) {
@@ -74,7 +84,9 @@ export async function runCli(argv: string[]) {
   console.log("\nNext steps:");
   console.log(`  cd ${opts.dir}`);
   console.log("  pnpm install");
-  console.log("  pnpm exec wrangler secret put API_KEY");
-  console.log("  pnpm exec wrangler secret put TURSO_AUTH_TOKEN");
+  if (opts.wrangler) {
+    console.log("  pnpm exec wrangler secret put API_KEY");
+    console.log("  pnpm exec wrangler secret put TURSO_AUTH_TOKEN");
+  }
   console.log("  pnpm run deploy\n");
 }

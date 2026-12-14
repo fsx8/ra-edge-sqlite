@@ -2,10 +2,9 @@ import type { Context, Next } from "hono";
 import type { ApiErrorResponse, RateLimitConfig } from "rest-worker-types";
 
 function defaultKey(c: Context): string {
-  const auth = c.req.header("Authorization");
-  if (auth?.startsWith("Bearer ")) {
-    return auth.slice("Bearer ".length);
-  }
+  // Key on the client IP set by Cloudflare's edge. Never key on the
+  // Authorization header: it is attacker-controlled and unauthenticated at this
+  // point, so rotating tokens would mint a fresh bucket per request.
   return c.req.header("CF-Connecting-IP") ?? "anonymous";
 }
 

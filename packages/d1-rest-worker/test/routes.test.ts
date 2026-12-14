@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import type { RestWorkerConfig } from "rest-worker-types";
+import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import {
   makeFakeDb,
@@ -125,7 +125,7 @@ describe("routes", () => {
       await app.request("/api/posts", { headers: authHeaders() }, env);
 
       const batchSql = captured.find((c) => c.sql.includes("SELECT"));
-      expect(batchSql?.sql).toContain("deleted_at IS NULL");
+      expect(batchSql?.sql).toContain('"deleted_at" IS NULL');
     });
   });
 
@@ -180,7 +180,7 @@ describe("routes", () => {
       });
 
       await app.request("/api/posts/1", { headers: authHeaders() }, env);
-      expect(captured[0].sql).toContain("deleted_at IS NULL");
+      expect(captured[0].sql).toContain('"deleted_at" IS NULL');
     });
 
     it("includes soft-deleted records with includeDeleted=true", async () => {
@@ -207,7 +207,7 @@ describe("routes", () => {
         { headers: authHeaders() },
         env,
       );
-      expect(captured[0].sql).not.toContain("deleted_at IS NULL");
+      expect(captured[0].sql).not.toContain('"deleted_at" IS NULL');
     });
   });
 
@@ -231,7 +231,7 @@ describe("routes", () => {
       const json = (await parseJson(res)) as { id: number; title: string };
       expect(json.id).toBe(1);
       expect(json.title).toBe("New");
-      expect(captured[0].sql).toContain("INSERT INTO posts");
+      expect(captured[0].sql).toContain('INSERT INTO "posts"');
     });
 
     it("returns 400 for empty body", async () => {
@@ -295,7 +295,7 @@ describe("routes", () => {
       );
 
       expect(res.status).toBe(201);
-      expect(captured[0].sql).toContain("(id, title)");
+      expect(captured[0].sql).toContain('("id", "title")');
       expect(captured[0].binds).toEqual([42, "A"]);
     });
   });
@@ -320,7 +320,7 @@ describe("routes", () => {
       expect(res.status).toBe(200);
       const json = (await parseJson(res)) as { title: string };
       expect(json.title).toBe("Updated");
-      expect(captured[0].sql).toContain("UPDATE posts SET");
+      expect(captured[0].sql).toContain('UPDATE "posts" SET');
       expect(captured[0].sql).toContain("RETURNING");
     });
 
@@ -387,7 +387,7 @@ describe("routes", () => {
         env,
       );
 
-      expect(captured[0].sql).toContain("deleted_at IS NULL");
+      expect(captured[0].sql).toContain('"deleted_at" IS NULL');
     });
   });
 
@@ -406,7 +406,7 @@ describe("routes", () => {
       expect(res.status).toBe(200);
       const json = (await parseJson(res)) as { id: string };
       expect(json.id).toBe("1");
-      expect(captured[0].sql).toContain("DELETE FROM posts");
+      expect(captured[0].sql).toContain('DELETE FROM "posts"');
     });
 
     it("returns 404 when record not found", async () => {
@@ -449,7 +449,7 @@ describe("routes", () => {
       );
 
       expect(res.status).toBe(200);
-      expect(captured[0].sql).toContain("UPDATE posts SET deleted_at");
+      expect(captured[0].sql).toContain('UPDATE "posts" SET "deleted_at"');
       expect(captured[0].sql).toContain("CURRENT_TIMESTAMP");
     });
 
@@ -478,7 +478,7 @@ describe("routes", () => {
         env,
       );
 
-      expect(captured[0].sql).toContain("SET deleted = 1");
+      expect(captured[0].sql).toContain('SET "deleted" = 1');
     });
   });
 
@@ -582,7 +582,7 @@ describe("routes", () => {
         env,
       );
 
-      expect(captured[0].sql).toContain("deleted_at IS NULL");
+      expect(captured[0].sql).toContain('"deleted_at" IS NULL');
     });
   });
 
@@ -670,7 +670,7 @@ describe("routes", () => {
         env,
       );
 
-      expect(captured[0].sql).toContain("SET deleted_at = CURRENT_TIMESTAMP");
+      expect(captured[0].sql).toContain('SET "deleted_at" = CURRENT_TIMESTAMP');
     });
   });
 

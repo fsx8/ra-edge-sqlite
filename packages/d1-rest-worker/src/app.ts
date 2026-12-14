@@ -1,6 +1,6 @@
-import type { RestWorkerConfig } from "rest-worker-types";
 import { createRestApp } from "core-rest-worker";
 import type { RestWorkerDb } from "core-rest-worker";
+import type { RestWorkerConfig } from "rest-worker-types";
 import { createD1Adapter } from "./adapter.js";
 import { getD1Database } from "./types.js";
 
@@ -15,7 +15,8 @@ import { getD1Database } from "./types.js";
  *   REST worker without a binding lookup.
  */
 export type D1RestApiOptions =
-  { dbBinding?: string } | { adapter: RestWorkerDb };
+  | { dbBinding?: string }
+  | { adapter: RestWorkerDb };
 
 export function createApp(config: RestWorkerConfig, opts?: D1RestApiOptions) {
   const factory: (env: unknown) => RestWorkerDb =

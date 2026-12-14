@@ -1,14 +1,14 @@
 import type { Context } from "hono";
 import type { RestWorkerConfig } from "rest-worker-types";
 import type { RestAppEnv } from "../db.js";
-import { parseListQuery } from "./query.js";
 import {
   buildLimitOffset,
   buildOrderByClause,
   buildSelectFields,
   buildWhereClause,
 } from "../sql/builder.js";
-import { validateResource } from "../sql/validator.js";
+import { validateResource, quoteIdent } from "../sql/validator.js";
+import { parseListQuery } from "./query.js";
 import { transformRecord } from "./transforms.js";
 
 export async function listRoute(
@@ -17,6 +17,7 @@ export async function listRoute(
 ) {
   const resource = c.req.param("resource");
   const rc = validateResource(resource, config);
+  const table = quoteIdent(rc.tableName, "table");
   const db = c.get("db");
 
   const q = parseListQuery(c.req.query());
@@ -33,18 +34,14 @@ export async function listRoute(
 
   const sqlParts = [
     `SELECT ${selectFields}`,
-    `FROM ${rc.tableName}`,
+    `FROM ${table}`,
     where.sql,
     orderBy,
     `LIMIT ? OFFSET ?`,
   ].filter(Boolean);
   const sql = sqlParts.join(" ");
 
-  const countSql = [
-    `SELECT COUNT(*) as total`,
-    `FROM ${rc.tableName}`,
-    where.sql,
-  ]
+  const countSql = [`SELECT COUNT(*) as total`, `FROM ${table}`, where.sql]
     .filter(Boolean)
     .join(" ");
 

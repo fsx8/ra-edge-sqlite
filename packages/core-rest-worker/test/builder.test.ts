@@ -1,3 +1,4 @@
+import type { ResourceConfig } from "rest-worker-types";
 import { describe, expect, it } from "vitest";
 import {
   buildLimitOffset,
@@ -5,7 +6,6 @@ import {
   buildSelectFields,
   buildWhereClause,
 } from "../src/sql/builder";
-import type { ResourceConfig } from "rest-worker-types";
 
 function makeResourceConfig(
   overrides: Partial<ResourceConfig> = {},
@@ -32,7 +32,7 @@ describe("sql/builder", () => {
       idField: "post_id",
       selectableFields: ["post_id", "title", "post_id"],
     });
-    expect(buildSelectFields(rc)).toBe("post_id as id, title");
+    expect(buildSelectFields(rc)).toBe('"post_id" as id, "title"');
   });
 
   it("buildOrderByClause supports sorting by `id` alias", () => {
@@ -41,7 +41,7 @@ describe("sql/builder", () => {
       sortableFields: ["post_id", "title"],
     });
     expect(buildOrderByClause(rc, ["id", "DESC"])).toBe(
-      "ORDER BY post_id DESC",
+      'ORDER BY "post_id" DESC',
     );
   });
 
@@ -53,14 +53,16 @@ describe("sql/builder", () => {
       filterableFields: ["title"],
     });
 
-    expect(buildSelectFields(rc)).toBe("post_id as id, title");
-    expect(buildOrderByClause(rc, ["id", "ASC"])).toBe("ORDER BY post_id ASC");
+    expect(buildSelectFields(rc)).toBe('"post_id" as id, "title"');
+    expect(buildOrderByClause(rc, ["id", "ASC"])).toBe(
+      'ORDER BY "post_id" ASC',
+    );
     expect(buildOrderByClause(rc, ["post_id", "ASC"])).toBe(
-      "ORDER BY post_id ASC",
+      'ORDER BY "post_id" ASC',
     );
     // filtering by id (getMany) must work without listing idField
     const where = buildWhereClause(rc, { id: ["a", "b"] });
-    expect(where.sql).toBe("WHERE post_id IN (?,?)");
+    expect(where.sql).toBe('WHERE "post_id" IN (?,?)');
     expect(where.params).toEqual(["a", "b"]);
   });
 
@@ -70,7 +72,7 @@ describe("sql/builder", () => {
       selectableFields: ["id", "title"], // soft-delete field does not need to be selectable
     });
 
-    expect(buildWhereClause(rc, {}).sql).toBe("WHERE deleted_at IS NULL");
+    expect(buildWhereClause(rc, {}).sql).toBe('WHERE "deleted_at" IS NULL');
     expect(buildWhereClause(rc, { _includeDeleted: true }).sql).toBe("");
   });
 
@@ -89,7 +91,7 @@ describe("sql/builder", () => {
     });
 
     expect(where.sql).toBe(
-      "WHERE deleted_at IS NULL AND (title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\') AND age > ? AND title LIKE ? ESCAPE '\\' AND id IN (?,?,?)",
+      'WHERE "deleted_at" IS NULL AND ("title" LIKE ? ESCAPE \'\\\' OR "body" LIKE ? ESCAPE \'\\\') AND "age" > ? AND "title" LIKE ? ESCAPE \'\\\' AND "id" IN (?,?,?)',
     );
     expect(where.params).toEqual([
       "%hello%",

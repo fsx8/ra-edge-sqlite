@@ -39,7 +39,13 @@ export interface ListQuery {
 }
 
 export type FilterOperator =
-  "gt" | "gte" | "lt" | "lte" | "contains" | "startsWith" | "endsWith";
+  | "gt"
+  | "gte"
+  | "lt"
+  | "lte"
+  | "contains"
+  | "startsWith"
+  | "endsWith";
 
 export interface ParsedListQuery {
   sort: SimpleRestSort;

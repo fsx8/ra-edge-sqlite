@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import type { RestWorkerConfig } from "rest-worker-types";
+import { describe, expect, it } from "vitest";
 import { createRestApp } from "../src/app";
 import type { DbStatement, RestWorkerDb } from "../src/db";
 
@@ -170,6 +170,6 @@ describe("facets routes", () => {
     const res = await app.request("/api/scenes/some-doc-id");
     expect(res.status).toBe(200);
     expect(calls).toHaveLength(1);
-    expect(calls[0].sql).toContain("doc_id = ? LIMIT 1");
+    expect(calls[0].sql).toContain('"doc_id" = ? LIMIT 1');
   });
 });

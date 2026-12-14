@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
 import { Hono } from "hono";
 import type { RateLimitBinding } from "rest-worker-types";
+import { describe, expect, it } from "vitest";
 import { authMiddleware } from "../src/middleware/auth";
 import { corsMiddleware } from "../src/middleware/cors";
-import { rateLimitMiddleware } from "../src/middleware/rateLimit";
 import { ApiError, handleError } from "../src/middleware/errors";
+import { rateLimitMiddleware } from "../src/middleware/rateLimit";
 
 async function parseJson(res: Response): Promise<unknown> {
   return res.json();
@@ -188,13 +188,13 @@ describe("middleware", () => {
       expect(body.error.code).toBe("RATE_LIMITED");
     });
 
-    it("uses Bearer token as the default key", async () => {
+    it("ignores the (unauthenticated) Bearer token for the default key", async () => {
       const keys: string[] = [];
       const app = rateLimitApp(mockRateLimit(true, keys));
       await app.request("/test", {
         headers: { Authorization: "Bearer my-secret-key" },
       });
-      expect(keys).toEqual(["my-secret-key"]);
+      expect(keys).toEqual(["anonymous"]);
     });
 
     it("falls back to CF-Connecting-IP without Bearer token", async () => {

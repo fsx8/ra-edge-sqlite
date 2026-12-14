@@ -4,9 +4,9 @@ Repo-specific guidance for OpenCode sessions. Verify against current code before
 
 ## Toolchain
 
-- pnpm@11 workspaces + turbo monorepo, TypeScript 7, vitest, Node 24 (CI).
-- Formatting: `pnpm format` (prettier -w .). Linting: `pnpm lint` (ESLint 10 + typescript-eslint `recommendedTypeChecked`, flat config at repo root).
-- TypeScript is pinned to `~6.0.3`, not `^7.x`, because `typescript-eslint` peers `typescript: <6.1.0`. Don't bump TS past 6.0.x without checking that constraint.
+- pnpm@12.29 workspaces + turbo monorepo, TypeScript ~7.0, vitest, Node 26 (.nvmrc).
+- Formatting: `pnpm format` (oxfmt via `vp fmt`, per-package `fmt` blocks). Linting: `pnpm lint` (oxlint via `vp lint`, per-package `lint` blocks in each `vite.config.ts`, ported from the removed root flat config; templates/examples-workers are cf-only and unlinted like before).
+- TypeScript was pinned to `~6.0.3` while `typescript-eslint` (peers `typescript: <6.1.0`) was in the tree; since the 2026-12-13 Vite+/cf migration removed typescript-eslint, TS floats at `~7.0.2` (tsgolint type-checks via `vp check`).
 - `pnpm-workspace.yaml` sets `minimumReleaseAge: 1440` (1 day): freshly-published deps will not install until 24h old. If a brand-new release is rejected, this is why. `allowBuilds` permits esbuild/sharp/workerd install scripts.
 
 ## Workspace layout
@@ -23,8 +23,8 @@ The REST dialect, SQL building, and HTTP layer are database-agnostic and live in
 | `packages/turso-rest-worker`        | `turso-rest-worker`        | thin libSQL/Turso adapter + `createTursoRestApi(config, { url, authToken })` wrapping core                                         |
 | `packages/ra-cloudflare-d1`         | `ra-cloudflare-d1`         | react-admin data provider (source of truth); peer-depends on `ra-core`                                                             |
 | `packages/ra-turso`                 | `ra-turso`                 | react-admin data provider; aliased re-export of `ra-cloudflare-d1` (`createTursoDataProvider`)                                     |
-| `packages/create-d1-rest-worker`    | `create-d1-rest-worker`    | CLI scaffolder (commander/handlebars/inquirer). Auto-discovers schema via the Cloudflare D1 API.                                   |
-| `packages/create-turso-rest-worker` | `create-turso-rest-worker` | CLI scaffolder (commander/handlebars/inquirer). Auto-discovers schema by querying Turso directly over libSQL.                      |
+| `packages/create-d1-rest-worker`    | `create-d1-rest-worker`    | CLI scaffolder (commander/handlebars/inquirer). Auto-discovers schema via the Cloudflare D1 API. Emits a `cf` (`cloudflare.config.ts`) project by default, `--wrangler` for `wrangler.jsonc`.                                 |
+| `packages/create-turso-rest-worker` | `create-turso-rest-worker` | CLI scaffolder (commander/handlebars/inquirer). Auto-discovers schema by querying Turso directly over libSQL. Emits a `cf` project by default, `--wrangler` for `wrangler.jsonc`. |
 
 - `templates/worker-template` and `examples/{basic,advanced}-admin/{admin,worker}` are private workspace projects used by the CLI and for manual validation; not published.
 - Public entrypoints: `createD1RestApi(config, opts?)` and `createTursoRestApi(config, opts)` from their worker packages (both return `{ fetch }`); `createD1DataProvider({ apiUrl, apiKey })` from `ra-cloudflare-d1` / `createTursoDataProvider(...)` from `ra-turso`.
@@ -37,7 +37,7 @@ Run from repo root unless noted. Each package has `build`, `typecheck`, `test`, 
 - `pnpm build` — turbo `build`, runs `tsc -p tsconfig.build.json` per package, emits to `dist/` with `.d.ts` + declaration maps.
 - `pnpm typecheck` — turbo `typecheck`. **Depends on `^build`** (see turbo.json): downstream packages resolve `workspace:*` deps from built `dist/`, so always build first after touching `shared-types` or any cross-package change. Per-package typecheck tsconfig includes `test/**/*.ts`.
 - `pnpm test` — turbo `test`. Vitest `run` (no watch).
-- `pnpm format` — prettier write.
+- `pnpm format` — oxfmt write (via `vp fmt`). Scaffolder `templates/**` are excluded from formatting and linting; never run a formatter over the `.hbs` files (it flattens them).
 - `pnpm changeset` — add a changeset entry (see Releases).
 
 Typical verification loop after a change: `pnpm build && pnpm typecheck && pnpm test && pnpm lint`. CI (`.github/workflows/ci.yml`) runs exactly `pnpm typecheck && pnpm lint && pnpm test` (with `INTEGRATION=1`).
@@ -63,5 +63,5 @@ Note `updateInternalDependencies: patch` — any change to `@ra-cloudflare-d1/ty
 - `verbatimModuleSyntax` is on (tsconfig.base.json): always use `import type` for type-only imports.
 - Each package keeps separate `tsconfig.build.json` (emits dist) and `tsconfig.typecheck.json` (noEmit, includes tests). Don't merge them.
 - Worker code targets the Workers runtime; types come from `@cloudflare/workers-types`. The D1 binding is accessed as `env.DB` by default. Use `getD1Database(env, binding)` from `packages/d1-rest-worker/src/types.ts` (it does the runtime lookup + type narrowing); don't write `(c.env as any)[binding]` casts.
-- The ESLint preset is `recommendedTypeChecked` (type-checked). It uses `parserOptions.project` pointing at each package's `tsconfig.typecheck.json` (or `tsconfig.build.json` for shared-types) — see `eslint.config.mjs`. Type-checked rules catch real bugs in the Worker route handlers (`no-floating-promises`, `no-misused-promises`) and enforce `no-unsafe-*` narrowing at JSON boundaries.
-- `no-explicit-any` and the `no-unsafe-*` family are on. Prefer `unknown` + runtime narrowing over `as any`. Where a library hands you `any` (e.g. `res.json()`, ra-core's `RaRecord = any` generics), annotate the binding `: unknown` rather than casting — `as unknown` from `any` trips `no-unnecessary-type-assertion`.
+- Lint is oxlint (type-aware via tsgolint) configured per package in `vite.config.ts`. The old ESLint `recommendedTypeChecked` rules are ported explicitly there (`typescript/no-explicit-any`, `no-unsafe-*`, `no-misused-promises`, `no-floating-promises`, `no-unnecessary-type-assertion`, …) and set to `error`. Type-checked rules catch real bugs in the Worker route handlers and enforce `no-unsafe-*` narrowing at JSON boundaries.
+- Prefer `unknown` + runtime narrowing over `as any`. Where a library hands you `any` (e.g. `res.json()`, ra-core's `RaRecord = any` generics), annotate the binding `: unknown` rather than casting — `as unknown` from `any` trips `no-unnecessary-type-assertion`.

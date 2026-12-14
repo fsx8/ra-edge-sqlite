@@ -1,8 +1,8 @@
 import type { Client } from "@libsql/client/web";
-import type { RestWorkerConfig } from "rest-worker-types";
 import { createClient } from "@libsql/client/web";
 import type { RestWorkerDb } from "core-rest-worker";
 import { createRestApp } from "core-rest-worker";
+import type { RestWorkerConfig } from "rest-worker-types";
 import { createTursoAdapter } from "./adapter.js";
 
 export { ApiError } from "core-rest-worker";

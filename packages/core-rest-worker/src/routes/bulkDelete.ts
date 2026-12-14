@@ -4,7 +4,7 @@ import type { RestAppEnv } from "../db.js";
 import { ApiError } from "../middleware/errors.js";
 import { softDeleteCondition } from "../sql/builder.js";
 import { chunkBulkDelete } from "../sql/chunker.js";
-import { validateIdentifier, validateResource } from "../sql/validator.js";
+import { quoteIdent, validateResource } from "../sql/validator.js";
 
 export async function bulkDeleteRoute(
   c: Context<RestAppEnv>,
@@ -12,6 +12,8 @@ export async function bulkDeleteRoute(
 ) {
   const resource = c.req.param("resource");
   const rc = validateResource(resource, config);
+  const table = quoteIdent(rc.tableName, "table");
+  const idCol = quoteIdent(rc.idField, "id field");
   const db = c.get("db");
 
   const body = await c.req
@@ -29,30 +31,21 @@ export async function bulkDeleteRoute(
   const statements = chunks.map((chunk) => {
     const placeholders = chunk.map(() => "?").join(",");
     if (rc.softDelete) {
-      const field = validateIdentifier(rc.softDelete.field, "softDelete field");
+      const field = quoteIdent(rc.softDelete.field, "softDelete field");
       const valueExpr =
         rc.softDelete.type === "boolean" ? "1" : "CURRENT_TIMESTAMP";
       return {
-        sql: `UPDATE ${rc.tableName} SET ${field} = ${valueExpr} WHERE ${rc.idField} IN (${placeholders})${softSql}`,
+        sql: `UPDATE ${table} SET ${field} = ${valueExpr} WHERE ${idCol} IN (${placeholders})${softSql}`,
         params: [...chunk],
       };
     }
     return {
-      sql: `DELETE FROM ${rc.tableName} WHERE ${rc.idField} IN (${placeholders})`,
+      sql: `DELETE FROM ${table} WHERE ${idCol} IN (${placeholders})`,
       params: [...chunk],
     };
   });
 
-  let results;
-  try {
-    results = await db.executeMany(statements);
-  } catch (err) {
-    throw new ApiError("INTERNAL_ERROR", "Bulk delete failed.", {
-      resource,
-      ids,
-      error: err instanceof Error ? err.message : String(err),
-    });
-  }
+  const results = await db.executeMany(statements);
   const affected = results.reduce((sum, r) => sum + r.changes, 0);
   if (affected === 0) {
     throw new ApiError("NOT_FOUND", `No records found to delete`, {

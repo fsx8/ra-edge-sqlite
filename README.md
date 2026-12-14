@@ -42,9 +42,12 @@ Each database has a Worker + provider pair:
 npx create-d1-rest-worker
 cd d1-rest-worker
 pnpm install
-pnpm exec wrangler secret put API_KEY   # the Bearer token clients will use
-pnpm run deploy
+pnpm run deploy   # `cf deploy --secrets-file .env`: uploads the generated API_KEY
 ```
+
+The scaffold uses Cloudflare's `cf` CLI and a `cloudflare.config.ts` by default.
+Prefer Wrangler? Pass `--wrangler` to generate a `wrangler.jsonc` project
+instead (then set the secret with `pnpm exec wrangler secret put API_KEY`).
 
 Add `--auto-discover` to have the CLI introspect your D1 database via the
 Cloudflare API and generate per-table column/filter/sort/search configuration
@@ -79,10 +82,11 @@ introspects your schema by querying Turso over libSQL):
 npx create-turso-rest-worker --auto-discover
 cd turso-rest-worker
 pnpm install
-pnpm exec wrangler secret put API_KEY
-pnpm exec wrangler secret put TURSO_AUTH_TOKEN
-pnpm run deploy
+pnpm run deploy   # `cf deploy --secrets-file .env`: uploads API_KEY and TURSO_AUTH_TOKEN
 ```
+
+Pass `--wrangler` to get a `wrangler.jsonc` project instead of the default
+`cloudflare.config.ts` (`cf`) project.
 
 Or write the Worker by hand — it takes your database URL and auth token directly:
 
@@ -167,7 +171,7 @@ export default {
     return createD1RestApi({
       apiKey: env.API_KEY,
       corsOrigins: ["https://admin.example.com"], // whitelist your admin UI
-      // rateLimit: { binding: env.API_RATE_LIMITER }, // optional, needs wrangler binding
+      // rateLimit: { binding: env.API_RATE_LIMITER }, // optional, needs a rate-limit binding
       resources: {
         posts: {
           tableName: "posts",

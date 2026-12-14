@@ -5,7 +5,7 @@ import type {
   SimpleRestSort,
 } from "rest-worker-types";
 import { ApiError } from "../middleware/errors.js";
-import { validateField, validateIdentifier } from "./validator.js";
+import { quoteIdent, validateField } from "./validator.js";
 
 type WhereBuildResult = { sql: string; params: unknown[] };
 
@@ -28,7 +28,7 @@ const LIKE_SUFFIXES = [
 
 export function softDeleteCondition(config: ResourceConfig) {
   if (!config.softDelete) return null;
-  const field = validateIdentifier(config.softDelete.field, "softDelete field");
+  const field = quoteIdent(config.softDelete.field, "softDelete field");
   if (config.softDelete.type === "boolean") {
     return `COALESCE(${field}, 0) = 0`;
   }
@@ -55,6 +55,18 @@ function parseFilterKey(rawKey: string): {
   return { field: rawKey, op: null, kind: "eq" };
 }
 
+function assertPrimitive(value: unknown, field: string, key: string): void {
+  const t = typeof value;
+  if (value === null || t === "string" || t === "number" || t === "boolean") {
+    return;
+  }
+  throw new ApiError(
+    "VALIDATION_ERROR",
+    `Filter '${key}' requires string, number, boolean or null values`,
+    { field, key },
+  );
+}
+
 function buildFilterCondition(
   config: ResourceConfig,
   key: string,
@@ -66,8 +78,10 @@ function buildFilterCondition(
   const { field: rawField, op, kind } = parseFilterKey(key);
   const field = rawField === "id" ? config.idField : rawField;
   validateField(field, config.filterableFields, "filterable", config.idField);
+  const col = quoteIdent(field);
 
   if (Array.isArray(value)) {
+    value.forEach((v) => assertPrimitive(v, field, key));
     if (kind !== "eq") {
       throw new ApiError(
         "VALIDATION_ERROR",
@@ -80,13 +94,14 @@ function buildFilterCondition(
     }
     if (value.length === 0) return { sql: "1 = 0", params: [] };
     const placeholders = value.map(() => "?").join(",");
-    return { sql: `${field} IN (${placeholders})`, params: value };
+    return { sql: `${col} IN (${placeholders})`, params: value };
   }
 
-  if (value === null) return { sql: `${field} IS NULL`, params: [] };
+  if (value === null) return { sql: `${col} IS NULL`, params: [] };
   if (value === undefined) return null;
+  assertPrimitive(value, field, key);
 
-  if (kind === "compare") return { sql: `${field} ${op} ?`, params: [value] };
+  if (kind === "compare") return { sql: `${col} ${op} ?`, params: [value] };
   if (kind === "like") {
     if (typeof value !== "string") {
       throw new ApiError(
@@ -96,11 +111,11 @@ function buildFilterCondition(
       );
     }
     const like = LIKE_SUFFIXES.find(([suffix]) => suffix === op);
-    if (!like) return { sql: `${field} = ?`, params: [value] };
+    if (!like) return { sql: `${col} = ?`, params: [value] };
     const [, mapper] = like;
-    return { sql: `${field} LIKE ? ESCAPE '\\'`, params: [mapper(value)] };
+    return { sql: `${col} LIKE ? ESCAPE '\\'`, params: [mapper(value)] };
   }
-  return { sql: `${field} = ?`, params: [value] };
+  return { sql: `${col} = ?`, params: [value] };
 }
 
 const LOGICAL_KEYS = new Set(["$or", "$and"]);
@@ -139,6 +154,13 @@ function buildFilterNode(
   const params: unknown[] = [];
 
   for (const [key, value] of Object.entries(node)) {
+    if (key === "q" || key === "_includeDeleted") {
+      throw new ApiError(
+        "VALIDATION_ERROR",
+        `Filter key '${key}' is only supported at the top level, not inside '$or' / '$and'`,
+        { key },
+      );
+    }
     if (LOGICAL_KEYS.has(key)) {
       const group = buildLogicalGroup(
         config,
@@ -213,11 +235,18 @@ function buildQSearch(
     throw new ApiError("VALIDATION_ERROR", "filter.q must be a string");
   }
   const fields = config.searchableFields ?? [];
-  if (fields.length === 0) return null;
+  if (fields.length === 0) {
+    throw new ApiError(
+      "VALIDATION_ERROR",
+      "Search (filter.q) is not enabled for this resource: it has no searchableFields",
+    );
+  }
   const validated = fields.map((f) =>
     validateField(f, config.searchableFields, "searchable"),
   );
-  const clauses = validated.map((f) => `${f} LIKE ? ESCAPE '\\'`).join(" OR ");
+  const clauses = validated
+    .map((f) => `${quoteIdent(f)} LIKE ? ESCAPE '\\'`)
+    .join(" OR ");
   const params = validated.map(() => `%${escapeLike(q)}%`);
   return { sql: `(${clauses})`, params };
 }
@@ -229,7 +258,9 @@ export function buildWhereClause(
   const conditions: string[] = [];
   const params: unknown[] = [];
 
-  const includeDeleted = Boolean(filter?._includeDeleted);
+  const includeDeleted =
+    filter?._includeDeleted === true ||
+    String(filter?._includeDeleted) === "true";
   if (config.softDelete && !includeDeleted) {
     const cond = softDeleteCondition(config);
     if (cond) conditions.push(cond);
@@ -274,7 +305,7 @@ export function buildOrderByClause(
     config.idField,
   );
   const dir = order === "DESC" ? "DESC" : "ASC";
-  return `ORDER BY ${validatedField} ${dir}`;
+  return `ORDER BY ${quoteIdent(validatedField)} ${dir}`;
 }
 
 export function buildLimitOffset(
@@ -291,11 +322,13 @@ export function buildLimitOffset(
 }
 
 export function buildSelectFields(config: ResourceConfig): string {
-  const idField = validateIdentifier(config.idField, "id field");
+  const idField = config.idField;
   const unique = Array.from(new Set(config.selectableFields));
   const columns = unique
     .filter((f) => f !== idField)
-    .map((f) => validateField(f, config.selectableFields, "selectable"));
+    .map((f) =>
+      quoteIdent(validateField(f, config.selectableFields, "selectable")),
+    );
 
-  return [`${idField} as id`, ...columns].join(", ");
+  return [`${quoteIdent(idField, "id field")} as id`, ...columns].join(", ");
 }

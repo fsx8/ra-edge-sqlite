@@ -85,6 +85,8 @@ export async function promptUser(opts: {
         type: "input",
         name: "apiKey",
         message: "Enter API key (will be used as Bearer token)",
+        validate: (v) =>
+          String(v).trim() ? true : "API key must not be empty",
       },
     ]);
     answers.apiKey = apiKey;

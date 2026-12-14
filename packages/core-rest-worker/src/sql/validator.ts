@@ -7,12 +7,17 @@ export function validateIdentifier(
   identifier: string,
   context: string,
 ): string {
-  if (!IDENTIFIER_RE.test(identifier)) {
+  if (typeof identifier !== "string" || !IDENTIFIER_RE.test(identifier)) {
     throw new ApiError("VALIDATION_ERROR", `Invalid ${context} identifier`, {
       identifier,
     });
   }
   return identifier;
+}
+
+/** Validates an identifier and returns it double-quoted for use in SQL. */
+export function quoteIdent(identifier: string, context = "identifier"): string {
+  return `"${validateIdentifier(identifier, context)}"`;
 }
 
 export function validateResource(
@@ -22,7 +27,9 @@ export function validateResource(
   if (!resource) {
     throw new ApiError("VALIDATION_ERROR", "Resource is required");
   }
-  const resourceConfig = config.resources[resource];
+  const resourceConfig = Object.hasOwn(config.resources, resource)
+    ? config.resources[resource]
+    : undefined;
   if (!resourceConfig) {
     throw new ApiError("FORBIDDEN", `Resource '${resource}' is not allowed`, {
       resource,
