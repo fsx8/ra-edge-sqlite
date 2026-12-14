@@ -2,8 +2,13 @@ import type { Context } from "hono";
 import type { RestWorkerConfig } from "rest-worker-types";
 import type { RestAppEnv } from "../db.js";
 import { ApiError } from "../middleware/errors.js";
+import { toBindValue } from "../sql/bind.js";
 import { buildSelectFields, softDeleteCondition } from "../sql/builder.js";
-import { validateField, validateResource } from "../sql/validator.js";
+import {
+  validateField,
+  validateResource,
+  quoteIdent,
+} from "../sql/validator.js";
 import { transformRecord } from "./transforms.js";
 
 export async function updateRoute(
@@ -13,6 +18,8 @@ export async function updateRoute(
   const resource = c.req.param("resource");
   const id = c.req.param("id");
   const rc = validateResource(resource, config);
+  const table = quoteIdent(rc.tableName, "table");
+  const idCol = quoteIdent(rc.idField, "id field");
   const db = c.get("db");
 
   const body = await c.req.json<Record<string, unknown>>().catch(() => null);
@@ -20,7 +27,7 @@ export async function updateRoute(
     throw new ApiError("VALIDATION_ERROR", "Body must be a JSON object");
   }
 
-  const keys = Object.keys(body).filter((k) => k !== rc.idField);
+  const keys = Object.keys(body).filter((k) => k !== rc.idField && k !== "id");
   if (keys.length === 0) {
     throw new ApiError("VALIDATION_ERROR", "No fields to update");
   }
@@ -28,13 +35,13 @@ export async function updateRoute(
   const columns = keys.map((k) =>
     validateField(k, rc.selectableFields, "selectable"),
   );
-  const assigns = columns.map((col) => `${col} = ?`).join(", ");
-  const values = keys.map((k) => body[k]);
+  const assigns = columns.map((col) => `${quoteIdent(col)} = ?`).join(", ");
+  const values = keys.map((k) => toBindValue(body[k]));
 
   const selectFields = buildSelectFields(rc);
   const softCond = softDeleteCondition(rc);
   const softSql = softCond ? ` AND ${softCond}` : "";
-  const sql = `UPDATE ${rc.tableName} SET ${assigns} WHERE ${rc.idField} = ?${softSql} RETURNING ${selectFields}`;
+  const sql = `UPDATE ${table} SET ${assigns} WHERE ${idCol} = ?${softSql} RETURNING ${selectFields}`;
 
   const res = await db.execute(sql, [...values, id]);
   const row = res.rows[0];

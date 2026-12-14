@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
 import type { Client, InStatement, ResultSet } from "@libsql/client/web";
-import type { RestWorkerConfig } from "rest-worker-types";
 import type { RestWorkerDb } from "core-rest-worker";
+import type { RestWorkerConfig } from "rest-worker-types";
+import { describe, expect, it } from "vitest";
 import { createTursoRestApi } from "../src";
 
 function resultSet(

@@ -1,6 +1,18 @@
-import { describe, expect, it } from "vitest";
 import type { Client, InStatement, ResultSet } from "@libsql/client/web";
+import { describe, expect, it } from "vitest";
 import { createTursoAdapter } from "../src/adapter";
+
+// Mimics @libsql/client rows: array-like by position, plus non-colliding named
+// props (a column called `length` is shadowed by the array length).
+function libsqlRow(columns: string[], r: Record<string, unknown>) {
+  const row: unknown[] = columns.map((c) => r[c]);
+  columns.forEach((c) => {
+    if (!Object.hasOwn(row, c)) {
+      Object.defineProperty(row, c, { value: r[c], enumerable: true });
+    }
+  });
+  return row;
+}
 
 function resultSet(
   columns: string[],
@@ -10,7 +22,9 @@ function resultSet(
   return {
     columns,
     columnTypes: columns.map(() => ""),
-    rows: rows as unknown as ResultSet["rows"],
+    rows: rows.map((r) =>
+      libsqlRow(columns, r),
+    ) as unknown as ResultSet["rows"],
     rowsAffected,
     lastInsertRowid: undefined,
     toJSON: () => null,
@@ -128,5 +142,17 @@ describe("createTursoAdapter", () => {
     const db = createTursoAdapter(client);
     const res = await db.executeMany([]);
     expect(res).toEqual([]);
+  });
+});
+
+describe("createTursoAdapter — column named length", () => {
+  it("returns the real value instead of the column count", async () => {
+    const adapter = createTursoAdapter(
+      fakeClient({
+        result: resultSet(["id", "length"], [{ id: 1, length: 240 }]),
+      }),
+    );
+    const res = await adapter.execute("SELECT id, length FROM t", []);
+    expect(res.rows[0]).toEqual({ id: 1, length: 240 });
   });
 });

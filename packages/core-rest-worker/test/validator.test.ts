@@ -1,11 +1,11 @@
+import type { RestWorkerConfig } from "rest-worker-types";
 import { describe, expect, it } from "vitest";
+import { ApiError } from "../src/middleware/errors.js";
 import {
   validateField,
   validateIdentifier,
   validateResource,
 } from "../src/sql/validator.js";
-import { ApiError } from "../src/middleware/errors.js";
-import type { RestWorkerConfig } from "rest-worker-types";
 
 const config: RestWorkerConfig = {
   apiKey: "k",

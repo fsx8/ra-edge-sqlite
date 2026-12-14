@@ -82,7 +82,7 @@ export async function discoverSchema(cf: CloudflareAnswers) {
 
   const tables = await client.queryD1<SqliteMasterRow>(
     cf.databaseId,
-    "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+    "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND substr(name, 1, 4) != '_cf_' ORDER BY name",
   );
 
   const resources: Record<string, ResourceConfig> = {};

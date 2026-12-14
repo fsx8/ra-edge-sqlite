@@ -1,6 +1,6 @@
 import type { Context } from "hono";
-import type { ApiErrorCode, ApiErrorResponse } from "rest-worker-types";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import type { ApiErrorCode, ApiErrorResponse } from "rest-worker-types";
 
 const DEFAULT_STATUS_BY_CODE: Record<ApiErrorCode, ContentfulStatusCode> = {
   UNAUTHORIZED: 401,
@@ -52,6 +52,7 @@ export function handleError(err: unknown, c: Context): Response {
     return c.json(payload, DEFAULT_STATUS_BY_CODE.CONSTRAINT_VIOLATION);
   }
 
+  console.error("[rest-worker] Unhandled error:", err);
   const payload: ApiErrorResponse = {
     error: { code: "INTERNAL_ERROR", message: "Internal error" },
   };

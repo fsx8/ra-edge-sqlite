@@ -6,7 +6,7 @@ import type {
 } from "rest-worker-types";
 import type { RestAppEnv } from "../db.js";
 import { ApiError } from "../middleware/errors.js";
-import { validateIdentifier } from "../sql/validator.js";
+import { quoteIdent } from "../sql/validator.js";
 
 export async function schemaRoute(
   c: Context<RestAppEnv>,
@@ -19,9 +19,12 @@ export async function schemaRoute(
 
   const resources: SchemaResponse["resources"] = {};
   for (const [resourceName, rc] of Object.entries(config.resources)) {
-    const table = validateIdentifier(rc.tableName, "table");
+    const table = quoteIdent(rc.tableName, "table");
     const res = await db.execute(`PRAGMA table_info(${table})`, []);
-    const rows = res.rows;
+    const exposed = new Set([...rc.selectableFields, rc.idField]);
+    const rows = res.rows.filter(
+      (r) => typeof r.name === "string" && exposed.has(r.name),
+    );
     const fields = rows.map((r) => {
       const name = typeof r.name === "string" ? r.name : "";
       const transform: SchemaFieldInfo["transform"] =
@@ -36,8 +39,11 @@ export async function schemaRoute(
         name,
         type: typeof r.type === "string" ? r.type : "",
         nullable: Number(r.notnull ?? 1) === 0,
-        primaryKey: Number(r.pk ?? 0) === 1,
-        defaultValue: typeof r.dflt_value === "string" ? r.dflt_value : null,
+        primaryKey: Number(r.pk ?? 0) >= 1,
+        defaultValue:
+          typeof r.dflt_value === "string" || typeof r.dflt_value === "number"
+            ? String(r.dflt_value)
+            : null,
         transform,
       };
     });

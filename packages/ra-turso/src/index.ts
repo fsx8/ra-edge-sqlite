@@ -4,6 +4,12 @@
 // keep a clean, Turso-only public surface.
 export { createD1DataProvider as createTursoDataProvider } from "ra-cloudflare-d1";
 export type {
+  GetFacetsMethod,
+  FacetsResult,
+  SingleFacetResult,
+  FacetValue,
+} from "ra-cloudflare-d1";
+export type {
   D1ProviderOptions as TursoProviderOptions,
   D1DataProvider as TursoDataProvider,
 } from "ra-cloudflare-d1";

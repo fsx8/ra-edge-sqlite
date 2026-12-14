@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
-import type { RestWorkerConfig } from "rest-worker-types";
 import type { RestWorkerDb } from "core-rest-worker";
-import { createApp, type D1RestApiOptions } from "../src/app";
+import type { RestWorkerConfig } from "rest-worker-types";
+import { describe, expect, it, vi } from "vitest";
 import { createD1RestApi } from "../src";
+import { createApp, type D1RestApiOptions } from "../src/app";
 import { makeFakeDb, okResult, type PrepareHandler } from "./helpers";
 
 function listPrepareHandler(): PrepareHandler {
@@ -89,5 +89,27 @@ describe("createApp / createD1RestApi — option resolution", () => {
   it("exports createD1Adapter for composition", async () => {
     const mod = await import("../src");
     expect(typeof mod.createD1Adapter).toBe("function");
+  });
+});
+
+describe("createD1Adapter.executeMany", () => {
+  it("returns [] for no statements without calling d1.batch", async () => {
+    const { createD1Adapter } = await import("../src/adapter");
+    const batch = vi.fn();
+    const adapter = createD1Adapter({ batch } as never);
+    await expect(adapter.executeMany([])).resolves.toEqual([]);
+    expect(batch).not.toHaveBeenCalled();
+  });
+});
+
+describe("createD1Adapter bound-parameter budget", () => {
+  it("rejects statements over D1's 100 parameter limit with a 400-class error", async () => {
+    const { createD1Adapter } = await import("../src/adapter");
+    const prepare = vi.fn();
+    const adapter = createD1Adapter({ prepare } as never);
+    await expect(
+      adapter.execute("SELECT 1", new Array<unknown>(101).fill(1)),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    expect(prepare).not.toHaveBeenCalled();
   });
 });

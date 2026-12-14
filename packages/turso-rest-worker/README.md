@@ -77,8 +77,8 @@ createTursoRestApi(config, { adapter: myAdapter });
 To mount the REST API as a sub-route of an existing Hono worker (same-origin, no CORS preflight, no second deployment):
 
 ```ts
-import { createTursoRestApi } from "turso-rest-worker";
 import { Hono } from "hono";
+import { createTursoRestApi } from "turso-rest-worker";
 
 const rest = createTursoRestApi(
   {

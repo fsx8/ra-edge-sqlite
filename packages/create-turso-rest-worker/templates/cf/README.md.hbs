@@ -1,0 +1,39 @@
+# {{projectName}}
+
+Cloudflare Worker REST API for Turso/libSQL (React-Admin Simple REST
+compatible).
+
+## Deploy
+
+```bash
+pnpm install
+pnpm run deploy   # cf deploy --secrets-file .env (uploads API_KEY and TURSO_AUTH_TOKEN as Worker secrets)
+```
+
+For local dev, run `pnpm run dev` (`cf dev`); `API_KEY` and `TURSO_AUTH_TOKEN` are
+read from `.env`, and `TURSO_CONNECTION_URL` from `cloudflare.config.ts`.
+
+## Resource configuration
+
+The resource config in `src/index.ts` defines which database columns are exposed
+via the API (`selectableFields`, `filterableFields`, `sortableFields`,
+`searchableFields`). If you did not use `--auto-discover`, only the `id` column
+is configured per table. Edit `src/index.ts` to add the remaining columns, or
+re-run the CLI with `--auto-discover` to introspect your schema automatically.
+
+## Configure React-Admin
+
+```ts
+import { createTursoDataProvider } from "ra-turso";
+
+const dataProvider = createTursoDataProvider({
+  apiUrl: "https://YOUR_WORKER_URL/api",
+  // This runs in the browser: provide the API key via your bundler env
+  // (e.g. import.meta.env.VITE_API_KEY).
+  apiKey: import.meta.env.VITE_API_KEY,
+});
+```
+
+> **Security note:** The API key is sent from the browser and is therefore
+> public. It deters casual traffic but is not a true secret. For production,
+> consider putting the Worker behind Cloudflare Access or another auth layer.
