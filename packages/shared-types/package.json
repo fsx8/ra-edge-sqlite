@@ -2,17 +2,20 @@
   "name": "rest-worker-types",
   "version": "1.2.0",
   "private": false,
-  "type": "module",
+  "homepage": "https://github.com/fsx8/ra-edge-sqlite#readme",
+  "bugs": {
+    "url": "https://github.com/fsx8/ra-edge-sqlite/issues"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/fsx8/ra-edge-sqlite.git",
     "directory": "packages/shared-types"
   },
-  "homepage": "https://github.com/fsx8/ra-edge-sqlite#readme",
-  "bugs": {
-    "url": "https://github.com/fsx8/ra-edge-sqlite/issues"
-  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -22,14 +25,16 @@
   "publishConfig": {
     "access": "public"
   },
-  "files": [
-    "dist"
-  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "prepublishOnly": "pnpm run build",
     "typecheck": "tsc -p tsconfig.build.json --noEmit",
     "test": "echo \"(no tests)\"",
-    "lint": "eslint ."
+    "lint": "vp lint",
+    "format": "vp fmt . --write",
+    "check": "vp check"
+  },
+  "devDependencies": {
+    "vite-plus": "^1.10.0"
   }
 }

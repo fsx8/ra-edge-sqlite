@@ -10,7 +10,7 @@ From the repo root:
 
 ```bash
 pnpm install
-pnpm --filter basic-admin-worker exec wrangler secret put API_KEY
+cp examples/basic-admin/worker/.env.example examples/basic-admin/worker/.env   # then set API_KEY
 pnpm --filter basic-admin-worker dev
 ```
 

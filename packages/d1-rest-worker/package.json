@@ -2,41 +2,44 @@
   "name": "d1-rest-worker",
   "version": "1.2.0",
   "private": false,
-  "type": "module",
+  "homepage": "https://github.com/fsx8/ra-edge-sqlite#readme",
+  "bugs": {
+    "url": "https://github.com/fsx8/ra-edge-sqlite/issues"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/fsx8/ra-edge-sqlite.git",
     "directory": "packages/d1-rest-worker"
   },
-  "homepage": "https://github.com/fsx8/ra-edge-sqlite#readme",
-  "bugs": {
-    "url": "https://github.com/fsx8/ra-edge-sqlite/issues"
-  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
   },
-  "files": [
-    "dist"
-  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "prepublishOnly": "pnpm run build",
     "typecheck": "tsc -p tsconfig.typecheck.json",
     "test": "vitest run",
-    "lint": "eslint ."
+    "lint": "vp lint",
+    "format": "vp fmt . --write",
+    "check": "vp check"
   },
   "dependencies": {
     "core-rest-worker": "workspace:*",
-    "hono": "^4.13.7",
+    "hono": "^5.0.2",
     "rest-worker-types": "workspace:*"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20260906.1",
-    "vitest": "^4.1.11",
-    "wrangler": "^4.129.0"
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "vite-plus": "^1.10.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
   }
 }
