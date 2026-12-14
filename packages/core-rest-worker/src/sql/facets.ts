@@ -1,7 +1,7 @@
 import type { FacetConfig, ResourceConfig } from "rest-worker-types";
 import { ApiError } from "../middleware/errors.js";
 import { softDeleteCondition } from "./builder.js";
-import { validateField, validateIdentifier } from "./validator.js";
+import { quoteIdent, validateField, validateIdentifier } from "./validator.js";
 
 const DEFAULT_FACET_LIMIT = 50;
 const MAX_FACET_LIMIT = 200;
@@ -9,10 +9,6 @@ const MAX_FACET_LIMIT = 200;
 export interface FacetQuery {
   sql: string;
   params: unknown[];
-}
-
-function quoteIdent(identifier: string): string {
-  return `"${validateIdentifier(identifier, "identifier")}"`;
 }
 
 function resolveLimit(facet: FacetConfig, name: string): number {
@@ -93,7 +89,7 @@ export function buildFacetQuery(
         config.idField,
       ),
     );
-    const whereParts = [softSql, `${column} IS NOT NULL`].filter(Boolean);
+    const whereParts = [soft, `${column} IS NOT NULL`].filter(Boolean);
     const sql = [
       `SELECT ${column} AS value, COUNT(*) AS count`,
       `FROM ${table}`,
@@ -138,7 +134,7 @@ export function buildFacetQuery(
 
   const sql = [
     `WITH facet_pool AS (${union})`,
-    `SELECT e.value AS value, COUNT(*) AS count FROM facet_pool e`,
+    `SELECT e.value AS value, COUNT(DISTINCT e.__row_id) AS count FROM facet_pool e`,
     `WHERE e.value IS NOT NULL ${exclusion}`.trim(),
     `GROUP BY e.value`,
     `ORDER BY count DESC, value ASC`,

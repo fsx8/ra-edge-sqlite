@@ -8,9 +8,12 @@ Recommended (scaffold a ready-to-deploy Worker):
 npx create-d1-rest-worker
 cd d1-rest-worker
 pnpm install
-pnpm exec wrangler secret put API_KEY
-pnpm run deploy
+pnpm run deploy   # cf deploy --secrets-file .env (uploads API_KEY)
 ```
+
+The scaffold is a `cf` project (`cloudflare.config.ts`). Add `--wrangler` to the
+`npx` command for a `wrangler.jsonc` project; then set the secret with
+`pnpm exec wrangler secret put API_KEY` before deploying.
 
 ## Step 2: Install the data provider
 

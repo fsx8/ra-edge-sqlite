@@ -2,16 +2,15 @@
   "name": "create-turso-rest-worker",
   "version": "1.0.2",
   "private": false,
-  "type": "module",
+  "homepage": "https://github.com/fsx8/ra-edge-sqlite#readme",
+  "bugs": {
+    "url": "https://github.com/fsx8/ra-edge-sqlite/issues"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/fsx8/ra-edge-sqlite.git",
     "directory": "packages/create-turso-rest-worker"
-  },
-  "homepage": "https://github.com/fsx8/ra-edge-sqlite#readme",
-  "bugs": {
-    "url": "https://github.com/fsx8/ra-edge-sqlite/issues"
   },
   "bin": {
     "create-turso-rest-worker": "./dist/index.js"
@@ -20,22 +19,26 @@
     "dist",
     "templates"
   ],
+  "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "prepublishOnly": "pnpm run build",
     "typecheck": "tsc -p tsconfig.typecheck.json",
     "test": "vitest run",
-    "lint": "eslint ."
+    "lint": "vp lint",
+    "format": "vp fmt . --write",
+    "check": "vp check"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
-    "commander": "^15.0.0",
-    "handlebars": "^4.7.9",
-    "inquirer": "^14.2.1",
+    "commander": "^15.1.0",
+    "handlebars": "^4.7.10",
+    "inquirer": "^15.0.0",
     "rest-worker-types": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^24",
-    "vitest": "^4.1.11"
+    "@types/node": "26.6.12",
+    "vite-plus": "^1.10.0",
+    "vitest": "^5.1.2"
   }
 }

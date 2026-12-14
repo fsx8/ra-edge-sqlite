@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
 import type { ResourceConfig } from "rest-worker-types";
-import { buildFacetQuery } from "../src/sql/facets";
-import { buildWhereClause } from "../src/sql/builder";
+import { describe, expect, it } from "vitest";
 import { ApiError } from "../src/middleware/errors";
+import { buildWhereClause } from "../src/sql/builder";
+import { buildFacetQuery } from "../src/sql/facets";
 
 function makeResourceConfig(
   overrides: Partial<ResourceConfig> = {},
@@ -24,7 +24,7 @@ describe("sql/builder — logical filter groups", () => {
     const where = buildWhereClause(rc, {
       $or: [{ title: "a" }, { age_gte: 18 }],
     });
-    expect(where.sql).toBe("WHERE (title = ? OR age >= ?)");
+    expect(where.sql).toBe('WHERE ("title" = ? OR "age" >= ?)');
     expect(where.params).toEqual(["a", 18]);
   });
 
@@ -33,7 +33,7 @@ describe("sql/builder — logical filter groups", () => {
     const where = buildWhereClause(rc, {
       $and: [{ title: "a" }, { age_gte: 18 }],
     });
-    expect(where.sql).toBe("WHERE (title = ? AND age >= ?)");
+    expect(where.sql).toBe('WHERE ("title" = ? AND "age" >= ?)');
     expect(where.params).toEqual(["a", 18]);
   });
 
@@ -44,7 +44,7 @@ describe("sql/builder — logical filter groups", () => {
       $or: [{ title: "a" }, { age: 3 }],
     });
     expect(where.sql).toBe(
-      "WHERE (title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\') AND (title = ? OR age = ?)",
+      'WHERE ("title" LIKE ? ESCAPE \'\\\' OR "body" LIKE ? ESCAPE \'\\\') AND ("title" = ? OR "age" = ?)',
     );
     expect(where.params).toEqual(["%hello%", "%hello%", "a", 3]);
   });
@@ -60,7 +60,7 @@ describe("sql/builder — logical filter groups", () => {
       ],
     });
     expect(where.sql).toBe(
-      "WHERE ((title = ? AND (age = ? OR age = ?)) OR title = ?)",
+      'WHERE (("title" = ? AND ("age" = ? OR "age" = ?)) OR "title" = ?)',
     );
     expect(where.params).toEqual(["x", 1, 2, "y"]);
   });
@@ -70,7 +70,7 @@ describe("sql/builder — logical filter groups", () => {
       softDelete: { field: "deleted_at", type: "timestamp" },
     });
     const where = buildWhereClause(rc, { $or: [{ title: "a" }] });
-    expect(where.sql).toBe("WHERE deleted_at IS NULL AND (title = ?)");
+    expect(where.sql).toBe('WHERE "deleted_at" IS NULL AND ("title" = ?)');
   });
 
   it("rejects empty / non-array groups", () => {
@@ -112,7 +112,7 @@ describe("sql/builder — logical filter groups", () => {
     const where = buildWhereClause(rc, {
       $or: [{ age: 1 }, { age: 2 }, { age: 3 }],
     });
-    expect(where.sql).toBe("WHERE (age = ? OR age = ? OR age = ?)");
+    expect(where.sql).toBe('WHERE ("age" = ? OR "age" = ? OR "age" = ?)');
     expect(where.params).toEqual([1, 2, 3]);
   });
 
@@ -121,7 +121,9 @@ describe("sql/builder — logical filter groups", () => {
     const where = buildWhereClause(rc, {
       $or: [{ title: "a", age: 1 }, { title: "b" }],
     });
-    expect(where.sql).toBe("WHERE ((title = ? AND age = ?) OR title = ?)");
+    expect(where.sql).toBe(
+      'WHERE (("title" = ? AND "age" = ?) OR "title" = ?)',
+    );
   });
 });
 
@@ -148,8 +150,10 @@ describe("sql/facets — buildFacetQuery", () => {
     });
     const q = buildFacetQuery(rc, "category", rc.facets!.category);
     expect(q.sql).toContain(
-      'WHERE deleted_at IS NULL AND "category" IS NOT NULL',
+      'WHERE "deleted_at" IS NULL AND "category" IS NOT NULL',
     );
+    expect(q.sql).not.toMatch(/WHERE\s+WHERE/);
+    expect(q.sql.match(/WHERE/g)).toHaveLength(1);
   });
 
   it("jsonEach single column expands elements", () => {
@@ -160,7 +164,7 @@ describe("sql/facets — buildFacetQuery", () => {
     const q = buildFacetQuery(rc, "tag", rc.facets!.tag);
     expect(q.sql).toBe(
       'WITH facet_pool AS (SELECT s."id" AS __row_id, je.value AS value FROM "posts" s, json_each(s."tags_json") je) ' +
-        "SELECT e.value AS value, COUNT(*) AS count FROM facet_pool e " +
+        "SELECT e.value AS value, COUNT(DISTINCT e.__row_id) AS count FROM facet_pool e " +
         "WHERE e.value IS NOT NULL GROUP BY e.value ORDER BY count DESC, value ASC LIMIT ?",
     );
     expect(q.params).toEqual([50]);
@@ -186,7 +190,7 @@ describe("sql/facets — buildFacetQuery", () => {
     expect(q.sql).toBe(
       'WITH facet_pool AS (SELECT s."id" AS __row_id, je.value AS value FROM "posts" s, json_each(s."tags_json") je ' +
         'UNION ALL SELECT s."id" AS __row_id, je.value AS value FROM "posts" s, json_each(s."tags_add_json") je) ' +
-        "SELECT e.value AS value, COUNT(*) AS count FROM facet_pool e " +
+        "SELECT e.value AS value, COUNT(DISTINCT e.__row_id) AS count FROM facet_pool e " +
         'WHERE e.value IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "posts" s2, json_each(s2."tags_remove_json") je2 WHERE s2."id" = e.__row_id AND je2.value = e.value) ' +
         "GROUP BY e.value ORDER BY count DESC, value ASC LIMIT ?",
     );

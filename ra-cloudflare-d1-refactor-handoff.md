@@ -340,7 +340,7 @@ CLI and swapping the D1-specific bits. `npx create-turso-rest-worker`.
 - **Prompts** for Turso credentials (`TURSO_CONNECTION_URL`, `TURSO_AUTH_TOKEN`)
   instead of a D1 binding/database ID. The token is prompted always — unlike the
   D1 CLI's Cloudflare API token, the Turso token is a runtime secret the worker
-  needs regardless of discovery, so it lands in `.dev.vars` either way.
+  needs regardless of discovery, so it lands in `.env` either way.
 - **Schema auto-discovery over libSQL.** Turso has no hosted schema API
   equivalent to Cloudflare's D1 REST API, so `turso-schema.ts` connects with
   `@libsql/client` (node entry — the CLI runs in Node, not on Workers) and runs
@@ -354,7 +354,7 @@ CLI and swapping the D1-specific bits. `npx create-turso-rest-worker`.
   `createD1RestApi` → `createTursoRestApi`, the `d1_databases` wrangler block →
   a `vars` block carrying `TURSO_CONNECTION_URL` (non-secret), and the D1
   binding/databaseId generator inputs → `tursoUrl`/`tursoAuthToken`. Secrets
-  (`API_KEY`, `TURSO_AUTH_TOKEN`) go only into `.dev.vars`; the Turso URL goes
+  (`API_KEY`, `TURSO_AUTH_TOKEN`) go only into `.env`; the Turso URL goes
   into `wrangler.jsonc` `vars` (mirroring how `database_id` lives in wrangler).
 - **Lint note:** libSQL's `Row` values are typed `Value` (includes
   `Uint8Array`/`ArrayBuffer`), so reading PRAGMA columns triggers
@@ -368,7 +368,7 @@ CLI and swapping the D1-specific bits. `npx create-turso-rest-worker`.
 `test/generator.test.ts` mirrors the D1 CLI's generator tests (5 tests): no
 `.hbs` in output, valid `package.json` (depends on `turso-rest-worker`),
 unescaped resources object in `src/index.ts`, Turso URL in `wrangler.jsonc` /
-token in `.dev.vars` (and a guard that the secret token never leaks into
+token in `.env` (and a guard that the secret token never leaks into
 `wrangler.jsonc`), and all template files rendered without `.hbs` suffix.
 
 ---

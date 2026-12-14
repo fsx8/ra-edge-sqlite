@@ -8,9 +8,11 @@ import type {
 
 function rowToObject(columns: string[], row: Row): DbRow {
   const obj: Record<string, unknown> = {};
-  for (const col of columns) {
-    obj[col] = row[col];
-  }
+  // Read by position: `Row` is array-like and defines `length`, so a column
+  // named `length` would otherwise be shadowed by the column count.
+  columns.forEach((col, i) => {
+    obj[col] = row[i];
+  });
   return obj;
 }
 

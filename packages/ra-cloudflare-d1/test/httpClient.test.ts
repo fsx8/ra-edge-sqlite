@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import { HttpError } from "ra-core";
+import { describe, expect, it } from "vitest";
 import { httpClient } from "../src/httpClient";
 
 function makeResponse(

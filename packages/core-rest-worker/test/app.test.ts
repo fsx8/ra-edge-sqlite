@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import type { RestWorkerConfig } from "rest-worker-types";
+import { describe, expect, it } from "vitest";
 import { createRestApp } from "../src/app";
 import type { RestWorkerDb } from "../src/db";
 

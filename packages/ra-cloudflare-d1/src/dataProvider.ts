@@ -24,8 +24,8 @@ import type {
   FacetValue,
   SingleFacetResponse,
 } from "rest-worker-types";
-import { buildListQuery } from "./queryBuilder.js";
 import { httpClient } from "./httpClient.js";
+import { buildListQuery } from "./queryBuilder.js";
 import { parseTotal } from "./responseParser.js";
 import { applyTransforms } from "./transforms.js";
 import type { D1ProviderOptions, D1DataProvider } from "./types.js";
@@ -35,6 +35,8 @@ export type SingleFacetResult = SingleFacetResponse;
 export type { FacetValue };
 
 type RecordRow = Record<string, unknown>;
+
+const GET_MANY_CHUNK = 90;
 
 function toIds(ids: unknown[]): Identifier[] {
   return ids.map((id): Identifier => {
@@ -116,20 +118,30 @@ export function createD1DataProvider(
       params: GetManyParams,
     ): Promise<GetManyResult> {
       if (params.ids.length === 0) return { data: [] };
-      const filter = { id: toIds(params.ids) };
-      const query = buildListQuery({
-        sort: ["id", "ASC"],
-        range: [0, params.ids.length - 1],
-        filter,
-      });
-      const url = `${apiUrl}/${resource}?${query}`;
-      const { json } = await fetchJson(url, undefined, signalOf(params));
-      const data = applyTransforms(
-        resource,
-        json,
-        options.transforms,
-      ) as RecordRow[];
-      return { data };
+      const ids = toIds(params.ids);
+      // D1 allows at most 100 bound parameters per statement (ids + LIMIT +
+      // OFFSET), and the server caps page size, so fetch in chunks.
+      const chunks: Identifier[][] = [];
+      for (let i = 0; i < ids.length; i += GET_MANY_CHUNK) {
+        chunks.push(ids.slice(i, i + GET_MANY_CHUNK));
+      }
+      const pages = await Promise.all(
+        chunks.map(async (chunk) => {
+          const query = buildListQuery({
+            sort: ["id", "ASC"],
+            range: [0, chunk.length - 1],
+            filter: { id: chunk },
+          });
+          const url = `${apiUrl}/${resource}?${query}`;
+          const { json } = await fetchJson(url, undefined, signalOf(params));
+          return applyTransforms(
+            resource,
+            json,
+            options.transforms,
+          ) as RecordRow[];
+        }),
+      );
+      return { data: pages.flat() };
     },
 
     async getManyReference(

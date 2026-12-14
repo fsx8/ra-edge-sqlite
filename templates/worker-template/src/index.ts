@@ -24,7 +24,7 @@ export default {
   fetch(request: Request, env: any, ctx: ExecutionContext) {
     if (!env?.API_KEY) {
       return new Response(
-        "Missing API_KEY. Set it via `wrangler secret put API_KEY`.",
+        "Missing API_KEY. Set it in `.env` for local dev, or upload it with `cf deploy --secrets-file .env`.",
         { status: 500 },
       );
     }

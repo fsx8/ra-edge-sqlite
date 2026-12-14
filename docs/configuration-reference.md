@@ -9,7 +9,7 @@
 - `basePath`: optional base path (default `/api`)
 - `enableSchemaEndpoint`: defaults to `true`
 - `maxPerPage`: optional cap on the number of rows returned by a list request (default `1000`). Protects the worker from materializing huge result sets; ranges beyond this are clamped.
-- `rateLimit`: optional — `{ binding: env.MY_RATE_LIMITER }` to enable. Requires a `ratelimits` binding in your `wrangler.jsonc`. The default key is the Bearer token from the `Authorization` header (falls back to `CF-Connecting-IP`); provide a `key: (request) => string` function to customize. Limits are enforced per Cloudflare location (per-colo), which is sufficient for abuse prevention. See [Rate limiting](#rate-limiting) below.
+- `rateLimit`: optional — `{ binding: env.MY_RATE_LIMITER }` to enable. Requires a rate-limit binding (`bindings.rateLimit` in `cloudflare.config.ts`, or `ratelimits` in `wrangler.jsonc`). The default key is the client IP (`CF-Connecting-IP`, or `anonymous` if absent); the `Authorization` header is deliberately not used because it is unauthenticated attacker-controlled input at that point; provide a `key: (request) => string` function to customize. Limits are enforced per Cloudflare location (per-colo), which is sufficient for abuse prevention. See [Rate limiting](#rate-limiting) below.
 - `resources`: map of React-Admin resources to table config
 
 Each resource config:
@@ -66,7 +66,18 @@ The worker supports optional rate limiting via Cloudflare's native [Rate Limitin
 binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/).
 It is available on all plans (including Free) and adds zero latency.
 
-**1. Declare a binding in `wrangler.jsonc`:**
+**1. Declare a binding.** In `cloudflare.config.ts` (`cf`):
+
+```ts
+env: {
+  API_RATE_LIMITER: bindings.rateLimit({
+    namespace: "1001",
+    simple: { limit: 100, period: 60 },
+  }),
+},
+```
+
+or, for Wrangler projects, in `wrangler.jsonc`:
 
 ```jsonc
 {

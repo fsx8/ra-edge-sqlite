@@ -21,20 +21,34 @@ export async function generateProject(input: {
   tables: string[];
   resources: Record<string, ResourceConfig>;
   apiKey: string;
+  /** Config/tooling flavour of the scaffold. Defaults to `cf`. */
+  target?: "cf" | "wrangler";
 }) {
   await fs.mkdir(input.outDir, { recursive: true });
 
+  const target = input.target ?? "cf";
   const templates = [
-    "package.json.hbs",
-    "tsconfig.json.hbs",
-    "wrangler.jsonc.hbs",
-    ".dev.vars.hbs",
+    `${target}/package.json.hbs`,
+    `${target}/tsconfig.json.hbs`,
+    target === "cf"
+      ? "cf/cloudflare.config.ts.hbs"
+      : "wrangler/wrangler.jsonc.hbs",
+    ".env.hbs",
     ".gitignore.hbs",
-    "README.md.hbs",
+    `${target}/README.md.hbs`,
     "src/index.ts.hbs",
   ];
 
+  const cf = target === "cf";
   const ctx = {
+    cf,
+    secretHint: cf
+      ? "`cf deploy --secrets-file .env`"
+      : "`wrangler secret put API_KEY`",
+    tursoSecretHint: cf
+      ? "`cf deploy --secrets-file .env`"
+      : "`wrangler secret put TURSO_AUTH_TOKEN`",
+    configFile: cf ? "cloudflare.config.ts" : "wrangler.jsonc vars",
     projectName: input.projectName,
     accountId: input.accountId,
     databaseId: input.databaseId,
@@ -48,7 +62,10 @@ export async function generateProject(input: {
     const relOut =
       name === "src/index.ts.hbs"
         ? "src/index.ts"
-        : name.replace(/\.hbs$/, "").replace(/^_/, "");
+        : name
+            .replace(/^(cf|wrangler)\//, "")
+            .replace(/\.hbs$/, "")
+            .replace(/^_/, "");
     await writeFile(path.join(input.outDir, relOut), render(ctx));
   }
 }

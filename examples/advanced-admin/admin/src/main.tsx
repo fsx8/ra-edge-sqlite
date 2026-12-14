@@ -1,7 +1,7 @@
-import React from "react";
-import { createRoot } from "react-dom/client";
-import { Admin, Resource } from "react-admin";
 import { createD1DataProvider } from "ra-cloudflare-d1";
+import React from "react";
+import { Admin, Resource } from "react-admin";
+import { createRoot } from "react-dom/client";
 import { PostCreate, PostEdit, PostList } from "./posts";
 import { UserCreate, UserEdit, UserList } from "./users";
 

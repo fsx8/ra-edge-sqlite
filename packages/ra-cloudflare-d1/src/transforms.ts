@@ -1,3 +1,11 @@
+// SQLite's CURRENT_TIMESTAMP yields "YYYY-MM-DD HH:MM:SS" (UTC, no zone).
+// Date.parse would treat that as local time, so pin it to UTC explicitly.
+const SQLITE_TS = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)$/;
+function normalizeSqliteTimestamp(value: string): string {
+  const m = SQLITE_TS.exec(value);
+  return m ? `${m[1]}T${m[2]}Z` : value;
+}
+
 type RecordLike = Record<string, unknown>;
 
 function transformValue(value: unknown, kind: "boolean" | "date" | "json") {
@@ -8,7 +16,7 @@ function transformValue(value: unknown, kind: "boolean" | "date" | "json") {
   }
   if (kind === "date") {
     if (typeof value !== "string") return value;
-    const t = Date.parse(value);
+    const t = Date.parse(normalizeSqliteTimestamp(value));
     if (Number.isNaN(t)) return value;
     return new Date(t).toISOString();
   }

@@ -67,7 +67,10 @@ export async function oneFacetRoute(
     throw new ApiError("VALIDATION_ERROR", "Resource and facet are required");
   }
   const rc = validateResource(resource, config);
-  const facet = rc.facets?.[facetName];
+  const facet =
+    rc.facets && Object.hasOwn(rc.facets, facetName)
+      ? rc.facets[facetName]
+      : undefined;
   if (!facet) {
     throw new ApiError(
       "NOT_FOUND",
