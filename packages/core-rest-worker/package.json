@@ -1,6 +1,6 @@
 {
   "name": "core-rest-worker",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": false,
   "homepage": "https://github.com/fsx8/ra-edge-sqlite#readme",
   "bugs": {
