@@ -12,7 +12,7 @@ From the repo root:
 
 ```bash
 pnpm install
-pnpm --filter advanced-admin-worker exec wrangler secret put API_KEY
+cp examples/advanced-admin/worker/.env.example examples/advanced-admin/worker/.env   # then set API_KEY
 pnpm --filter advanced-admin-worker dev
 ```
 

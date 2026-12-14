@@ -97,7 +97,16 @@ function resolveTag(pkgs) {
   const versions = [...new Set(pkgs.map((p) => p.version))];
   // Packages are released in lockstep (uniform version); fall back to the
   // greatest version if a future release ever diverges.
-  const v = versions.sort().at(-1);
+  const v = versions
+    .sort((a, b) => {
+      const pa = a.split(/[.-]/).map((n) => Number.parseInt(n, 10) || 0);
+      const pb = b.split(/[.-]/).map((n) => Number.parseInt(n, 10) || 0);
+      for (let i = 0; i < 3; i++) {
+        if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
+      }
+      return 0;
+    })
+    .at(-1);
   return `v${v}`;
 }
 

@@ -8,13 +8,13 @@ Note: in this monorepo, `package.json` uses `d1-rest-worker: workspace:*`. If yo
 
 ## Configure
 
-1. Edit `wrangler.jsonc`:
+1. Edit `cloudflare.config.ts`:
 
-- set `database_id` under `d1_databases`
+- set the D1 `id` in `bindings.d1({ id: ... })` (create one with `cf d1 create`)
 
 2. Set secrets/vars:
 
-- `API_KEY` (required; set as a Wrangler secret)
+- `API_KEY` (required; a Worker secret: `.env` locally, `cf deploy --secrets-file .env` in production)
 - `CORS_ORIGINS` (optional; `*` or comma-separated list)
 - `RESOURCE_CONFIG` (required; JSON string mapping resources to table configs)
 
@@ -37,6 +37,6 @@ Example `RESOURCE_CONFIG` value:
 
 ```bash
 pnpm install
-pnpm exec wrangler secret put API_KEY
+cp .env.example .env   # then set API_KEY
 pnpm run dev
 ```

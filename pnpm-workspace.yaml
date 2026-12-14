@@ -11,6 +11,10 @@ allowBuilds:
   sharp: true
   workerd: true
 
-updateConfig:
-  ignoreDependencies:
+update:
+  ignoreDeps:
     - "@types/node"
+minimumReleaseAgeExclude:
+  - "@cloudflare/workers-utils@0.56.0"
+  - miniflare@5.20261119.0-beta
+  - wrangler@4.166.0

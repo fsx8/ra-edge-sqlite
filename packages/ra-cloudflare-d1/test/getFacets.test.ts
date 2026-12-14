@@ -99,7 +99,7 @@ describe("getFacets", () => {
   it("sends the bearer token", async () => {
     const { provider, calls } = makeProvider([jsonResponse({ facets: {} })]);
     await provider.getFacets!("scenes");
-    expect((calls[0].init?.headers as Headers).get("Authorization")).toBe(
+    expect(new Headers(calls.at(0)?.init?.headers).get("Authorization")).toBe(
       "Bearer k",
     );
   });
