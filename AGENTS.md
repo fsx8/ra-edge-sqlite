@@ -61,7 +61,7 @@ Note `updateInternalDependencies: patch` — any change to `@ra-cloudflare-d1/ty
 ## Conventions
 
 - `verbatimModuleSyntax` is on (tsconfig.base.json): always use `import type` for type-only imports.
-- Each package keeps separate `tsconfig.build.json` (emits dist) and `tsconfig.typecheck.json` (noEmit, includes tests). Don't merge them.
+- Each package keeps separate `tsconfig.build.json` (emits dist) and `tsconfig.typecheck.json` (noEmit, includes tests). Don't merge them. The small `tsconfig.json` next to them only extends the typecheck one (build one in `shared-types`) so type-aware lint finds it; without it lint silently drops `verbatimModuleSyntax` checks.
 - Worker code targets the Workers runtime; types come from `@cloudflare/workers-types`. The D1 binding is accessed as `env.DB` by default. Use `getD1Database(env, binding)` from `packages/d1-rest-worker/src/types.ts` (it does the runtime lookup + type narrowing); don't write `(c.env as any)[binding]` casts.
 - Lint is oxlint (type-aware via tsgolint) configured per package in `vite.config.ts`. The old ESLint `recommendedTypeChecked` rules are ported explicitly there (`typescript/no-explicit-any`, `no-unsafe-*`, `no-misused-promises`, `no-floating-promises`, `no-unnecessary-type-assertion`, …) and set to `error`. Type-checked rules catch real bugs in the Worker route handlers and enforce `no-unsafe-*` narrowing at JSON boundaries.
 - Prefer `unknown` + runtime narrowing over `as any`. Where a library hands you `any` (e.g. `res.json()`, ra-core's `RaRecord = any` generics), annotate the binding `: unknown` rather than casting — `as unknown` from `any` trips `no-unnecessary-type-assertion`.

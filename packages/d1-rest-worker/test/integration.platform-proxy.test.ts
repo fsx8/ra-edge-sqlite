@@ -105,11 +105,11 @@ describeIntegration("platform-proxy integration", () => {
       }),
     });
     expect(res.status).toBe(200);
-    const row = (await res.json()) as {
+    const row = await res.json<{
       id: number;
       meta: unknown;
       created: string;
-    };
+    }>();
     expect(row.id).toBe(1);
     expect(row.meta).toEqual({ tags: ["x", "y"] });
     // CURRENT_TIMESTAMP is UTC; must come back as the same wall-clock in UTC.
@@ -125,7 +125,7 @@ describeIntegration("platform-proxy integration", () => {
     const list = await call(
       "/api/notes?sort=%5B%22order%22%2C%22ASC%22%5D&range=%5B0%2C9%5D&filter=%7B%7D",
     );
-    const rows = (await list.json()) as Array<{ id: number }>;
+    const rows = await list.json<Array<{ id: number }>>();
     expect(rows[0]?.id).toBe(10);
   });
 
